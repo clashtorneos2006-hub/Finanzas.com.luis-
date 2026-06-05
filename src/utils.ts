@@ -1,60 +1,81 @@
-import { Transaction } from './types'
-import { format, startOfWeek, startOfMonth, startOfYear, isAfter, parseISO } from 'date-fns'
-import { es } from 'date-fns/locale'
+import { Transaction, Currency } from './types'
 
-export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(amount)
+export function formatAmount(amount: number, currency: Currency): string {
+  const fmt = amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (currency === 'USDT') return `${fmt} USDT`
+  if (currency === 'BCB') return `Bs ${fmt}`
+  return `€${fmt}`
+}
+
+export function formatShort(amount: number): string {
+  if (amount >= 1000000) return `${(amount / 1000000).toFixed(1)}M`
+  if (amount >= 1000) return `${(amount / 1000).toFixed(1)}k`
+  return amount.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export function formatDate(dateStr: string): string {
-  return format(parseISO(dateStr), 'd MMM yyyy', { locale: es })
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+  return `${d} ${months[m - 1]} ${y}`
 }
 
-export function filterByPeriod(transactions: Transaction[], period: string): Transaction[] {
-  const now = new Date()
-  let start: Date
-  if (period === 'week') start = startOfWeek(now, { weekStartsOn: 1 })
-  else if (period === 'month') start = startOfMonth(now)
-  else start = startOfYear(now)
-  return transactions.filter(t => isAfter(parseISO(t.date), start) || parseISO(t.date).getTime() === start.getTime())
+export function formatDateShort(dateStr: string): string {
+  const [, m, d] = dateStr.split('-').map(Number)
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+  return `${d} ${months[m - 1]}`
 }
 
-export function getMonthlyData(transactions: Transaction[]) {
-  const map: Record<string, { income: number; expenses: number }> = {}
-  for (const t of transactions) {
-    const key = t.date.slice(0, 7)
-    if (!map[key]) map[key] = { income: 0, expenses: 0 }
-    if (t.type === 'income') map[key].income += t.amount
-    else map[key].expenses += t.amount
-  }
-  return Object.entries(map)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([month, data]) => ({
-      month: format(parseISO(month + '-01'), 'MMM yy', { locale: es }),
-      ...data,
-    }))
+export function isOnline(lastSeen: string): boolean {
+  return Date.now() - new Date(lastSeen).getTime() < 3 * 60 * 1000
 }
 
-export function getCategoryData(transactions: Transaction[], type: 'income' | 'expense') {
-  const map: Record<string, number> = {}
-  for (const t of transactions.filter(t => t.type === type)) {
-    map[t.category] = (map[t.category] || 0) + t.amount
-  }
-  return Object.entries(map)
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
+export function timeAgo(isoStr: string): string {
+  const diff = (Date.now() - new Date(isoStr).getTime()) / 1000
+  if (diff < 60) return 'ahora mismo'
+  if (diff < 3600) return `hace ${Math.floor(diff / 60)} min`
+  if (diff < 86400) return `hace ${Math.floor(diff / 3600)} h`
+  return `hace ${Math.floor(diff / 86400)} d`
+}
+
+export function getCurrentMonth(): string {
+  return new Date().toISOString().slice(0, 7)
+}
+
+export function filterThisMonth(transactions: Transaction[]): Transaction[] {
+  const month = getCurrentMonth()
+  return transactions.filter(t => t.date.startsWith(month))
+}
+
+export function getMonthName(monthStr: string): string {
+  const names = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
+  const m = parseInt(monthStr.split('-')[1]) - 1
+  return names[m] ?? monthStr
 }
 
 export const EXPENSE_CATEGORIES = [
-  'Vivienda', 'Alimentación', 'Transporte', 'Salud', 'Ocio',
-  'Ropa', 'Educación', 'Servicios', 'Otros',
+  'Alimentación', 'Transporte', 'Vivienda', 'Salud', 'Educación',
+  'Ocio y entretenimiento', 'Ropa', 'Servicios', 'Otros gastos',
 ]
 
 export const INCOME_CATEGORIES = [
-  'Salario', 'Freelance', 'Inversiones', 'Alquiler', 'Otros ingresos',
+  'Salario', 'Freelance', 'Inversiones', 'Ventas', 'Alquiler', 'Otros ingresos',
 ]
 
-export const BUDGET_COLORS = [
-  '#6c63ff', '#22c55e', '#f59e0b', '#ef4444', '#ec4899',
-  '#06b6d4', '#8b5cf6', '#14b8a6', '#f97316',
+export const INVENTORY_CATEGORIES = [
+  'Electrónica', 'Ropa y calzado', 'Alimentos', 'Herramientas', 'Oficina',
+  'Hogar', 'Deportes', 'Cosméticos', 'Otros',
 ]
+
+export const CURRENCIES: Currency[] = ['USDT', 'BCB', 'EUR']
+
+export const CURRENCY_LABELS: Record<Currency, string> = {
+  USDT: 'USDT – Tether (dólar)',
+  BCB: 'BCB – Boliviano (Bs)',
+  EUR: 'EUR – Euro (€)',
+}
+
+export const CURRENCY_SYMBOLS: Record<Currency, string> = {
+  USDT: '$',
+  BCB: 'Bs',
+  EUR: '€',
+}

@@ -1,165 +1,163 @@
-import { useState } from 'react'
-import { TrendingUp, TrendingDown, DollarSign, Target } from 'lucide-react'
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
-import { useTransactions, useBudgets } from '../store'
-import { formatCurrency, filterByPeriod, getMonthlyData, getCategoryData } from '../utils'
-import { Period } from '../types'
+import { useState, useMemo } from 'react'
+import { TrendingUp, TrendingDown, Plus, RefreshCw } from 'lucide-react'
+import { useAuth } from '../contexts/AuthContext'
+import { useTransactions, useSettings, convertCurrency } from '../store'
+import { filterThisMonth, formatAmount, formatDateShort, getMonthName, getCurrentMonth, CURRENCIES, CURRENCY_SYMBOLS } from '../utils'
+import { Currency } from '../types'
 import AddTransactionModal from '../components/AddTransactionModal'
 import styles from './Dashboard.module.css'
 
-const PERIODS: { label: string; value: Period }[] = [
-  { label: 'Semana', value: 'week' },
-  { label: 'Mes', value: 'month' },
-  { label: 'Año', value: 'year' },
-]
+function greeting() {
+  const h = new Date().getHours()
+  if (h < 12) return 'Buenos días'
+  if (h < 19) return 'Buenas tardes'
+  return 'Buenas noches'
+}
 
 export default function Dashboard() {
-  const { transactions, addTransaction } = useTransactions()
-  const { budgets } = useBudgets()
-  const [period, setPeriod] = useState<Period>('month')
-  const [showModal, setShowModal] = useState(false)
+  const { user } = useAuth()
+  const { transactions, addTransaction } = useTransactions(user!.id)
+  const { settings } = useSettings()
+  const [displayCurrency, setDisplayCurrency] = useState<Currency>('BCB')
+  const [showAdd, setShowAdd] = useState(false)
+  const [showRates, setShowRates] = useState(false)
 
-  const filtered = filterByPeriod(transactions, period)
-  const income = filtered.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0)
-  const expenses = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0)
-  const balance = income - expenses
-  const savingsRate = income > 0 ? ((balance / income) * 100).toFixed(0) : '0'
+  const monthly = filterThisMonth(transactions)
+  const currentMonth = getCurrentMonth()
 
-  const monthlyData = getMonthlyData(transactions)
-  const topExpenses = getCategoryData(filtered, 'expense').slice(0, 4)
-  const recent = transactions.slice(0, 5)
+  const { totalIncome, totalExpenses, balance } = useMemo(() => {
+    const rates = settings.exchangeRates
+    let income = 0, expenses = 0
+    for (const t of monthly) {
+      const converted = convertCurrency(t.amount, t.currency, displayCurrency, rates)
+      if (t.type === 'income') income += converted
+      else expenses += converted
+    }
+    return { totalIncome: income, totalExpenses: expenses, balance: income - expenses }
+  }, [monthly, displayCurrency, settings.exchangeRates])
+
+  const recent = transactions.slice(0, 8)
+  const monthName = getMonthName(currentMonth)
+
+  const rates = settings.exchangeRates
+  const ratesList = [
+    { label: `1 USDT`, value: `Bs ${rates.USDT_BCB.toFixed(2)}` },
+    { label: `1 USDT`, value: `€${rates.USDT_EUR.toFixed(3)}` },
+    { label: `1 BCB`, value: `€${rates.BCB_EUR.toFixed(4)}` },
+  ]
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Panel principal</h1>
-          <p className={styles.subtitle}>Resumen de tus finanzas</p>
-        </div>
-        <div className={styles.actions}>
-          <div className={styles.periods}>
-            {PERIODS.map(p => (
+        <div className={styles.headerTop}>
+          <div>
+            <p className={styles.greeting}>{greeting()},</p>
+            <h1 className={styles.userName}>
+              {user!.name.split(' ')[0]} 👋
+              {user!.role === 'premium' && <span className="badge-premium" style={{ marginLeft: 8, verticalAlign: 'middle' }}>⭐ Premium</span>}
+              {user!.role === 'admin' && <span className="badge-admin" style={{ marginLeft: 8, verticalAlign: 'middle' }}>Admin</span>}
+            </h1>
+          </div>
+          <div className={styles.currencySel}>
+            {CURRENCIES.map(c => (
               <button
-                key={p.value}
-                className={`${styles.periodBtn} ${period === p.value ? styles.active : ''}`}
-                onClick={() => setPeriod(p.value)}
+                key={c}
+                className={`${styles.currBtn} ${displayCurrency === c ? styles.currActive : ''}`}
+                onClick={() => setDisplayCurrency(c)}
               >
-                {p.label}
+                {c}
               </button>
             ))}
           </div>
-          <button className={styles.addBtn} onClick={() => setShowModal(true)}>
-            + Añadir
-          </button>
-        </div>
-      </div>
-
-      <div className={styles.cards}>
-        <div className={`${styles.card} ${styles.balanceCard}`}>
-          <div className={styles.cardLabel}>Balance</div>
-          <div className={styles.cardAmount} style={{ color: balance >= 0 ? 'var(--green)' : 'var(--red)' }}>
-            {formatCurrency(balance)}
-          </div>
-          <div className={styles.cardSub}>Tasa de ahorro: {savingsRate}%</div>
-          <DollarSign size={40} className={styles.cardIcon} />
-        </div>
-        <div className={styles.card}>
-          <div className={styles.cardLabel}>Ingresos</div>
-          <div className={styles.cardAmount} style={{ color: 'var(--green)' }}>
-            {formatCurrency(income)}
-          </div>
-          <div className={styles.cardSub}>{filtered.filter(t => t.type === 'income').length} transacciones</div>
-          <TrendingUp size={40} className={styles.cardIcon} style={{ color: 'var(--green)' }} />
-        </div>
-        <div className={styles.card}>
-          <div className={styles.cardLabel}>Gastos</div>
-          <div className={styles.cardAmount} style={{ color: 'var(--red)' }}>
-            {formatCurrency(expenses)}
-          </div>
-          <div className={styles.cardSub}>{filtered.filter(t => t.type === 'expense').length} transacciones</div>
-          <TrendingDown size={40} className={styles.cardIcon} style={{ color: 'var(--red)' }} />
-        </div>
-        <div className={styles.card}>
-          <div className={styles.cardLabel}>Presupuestos activos</div>
-          <div className={styles.cardAmount}>{budgets.length}</div>
-          <div className={styles.cardSub}>categorías controladas</div>
-          <Target size={40} className={styles.cardIcon} />
-        </div>
-      </div>
-
-      <div className={styles.grid}>
-        <div className={styles.chartCard}>
-          <div className={styles.sectionTitle}>Evolución mensual</div>
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={monthlyData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-              <defs>
-                <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="month" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: 'var(--text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `${v/1000}k`} />
-              <Tooltip
-                contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13 }}
-                formatter={(v: number) => formatCurrency(v)}
-              />
-              <Area type="monotone" dataKey="income" stroke="#22c55e" fill="url(#incomeGrad)" strokeWidth={2} name="Ingresos" />
-              <Area type="monotone" dataKey="expenses" stroke="#ef4444" fill="url(#expenseGrad)" strokeWidth={2} name="Gastos" />
-            </AreaChart>
-          </ResponsiveContainer>
         </div>
 
-        <div className={styles.sidePanel}>
-          <div className={styles.sectionTitle}>Top gastos por categoría</div>
-          {topExpenses.length === 0 ? (
-            <p className={styles.empty}>Sin datos en este período</p>
-          ) : (
-            <div className={styles.categories}>
-              {topExpenses.map((cat, i) => (
-                <div key={cat.name} className={styles.catRow}>
-                  <div className={styles.catInfo}>
-                    <span className={styles.catDot} style={{ background: ['#6c63ff','#22c55e','#f59e0b','#ef4444'][i] }} />
-                    <span className={styles.catName}>{cat.name}</span>
-                  </div>
-                  <span className={styles.catAmount}>{formatCurrency(cat.value)}</span>
-                </div>
-              ))}
+        <div className={styles.balanceCard}>
+          <p className={styles.balanceLabel}>{monthName} · Balance</p>
+          <p className={`${styles.balanceAmount} ${balance < 0 ? styles.negative : ''}`}>
+            {CURRENCY_SYMBOLS[displayCurrency]} {Math.abs(balance).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {balance < 0 && <span className={styles.negativeSign}> (negativo)</span>}
+          </p>
+          <div className={styles.tiles}>
+            <div className={styles.tile}>
+              <TrendingUp size={16} className={styles.tileIconIncome} />
+              <div>
+                <p className={styles.tileLabel}>Ingresos</p>
+                <p className={styles.tileValue} style={{ color: '#fff' }}>
+                  {CURRENCY_SYMBOLS[displayCurrency]} {totalIncome.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
             </div>
+            <div className={styles.tileDivider} />
+            <div className={styles.tile}>
+              <TrendingDown size={16} className={styles.tileIconExpense} />
+              <div>
+                <p className={styles.tileLabel}>Gastos</p>
+                <p className={styles.tileValue} style={{ color: '#fff' }}>
+                  {CURRENCY_SYMBOLS[displayCurrency]} {totalExpenses.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.body}>
+        <button className={styles.ratesRow} onClick={() => setShowRates(s => !s)}>
+          <RefreshCw size={13} />
+          <span>Tasas de cambio</span>
+          <span className={styles.ratesUpdated}>actualizado</span>
+          <span className={styles.ratesToggle}>{showRates ? '▲' : '▼'}</span>
+        </button>
+        {showRates && (
+          <div className={styles.ratesGrid}>
+            {ratesList.map((r, i) => (
+              <div key={i} className={styles.rateItem}>
+                <span className={styles.rateFrom}>{r.label}</span>
+                <span className={styles.rateTo}>{r.value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className={styles.sectionHeader}>
+          <p className="section-header" style={{ padding: 0, paddingTop: 4 }}>Últimos movimientos</p>
+          {transactions.length > 0 && (
+            <a href="/transactions" className={styles.seeAll}>Ver todos</a>
           )}
         </div>
-      </div>
 
-      <div className={styles.recentCard}>
-        <div className={styles.sectionTitle}>Últimas transacciones</div>
         {recent.length === 0 ? (
-          <p className={styles.empty}>No hay transacciones</p>
+          <div className="empty-state">
+            <p className="empty-icon">💸</p>
+            <p className="empty-title">Sin movimientos aún</p>
+            <p className="empty-sub">Toca el botón + para registrar tu primer ingreso o gasto</p>
+          </div>
         ) : (
           <div className={styles.txList}>
             {recent.map(t => (
               <div key={t.id} className={styles.txRow}>
-                <div className={`${styles.txIcon} ${t.type === 'income' ? styles.incomeIcon : styles.expenseIcon}`}>
-                  {t.type === 'income' ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                <div className={`${styles.txIcon} ${t.type === 'income' ? styles.iconIncome : styles.iconExpense}`}>
+                  {t.type === 'income' ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
                 </div>
                 <div className={styles.txInfo}>
-                  <span className={styles.txDesc}>{t.description}</span>
-                  <span className={styles.txCat}>{t.category} · {t.date}</span>
+                  <p className={styles.txDesc}>{t.description}</p>
+                  <p className={styles.txMeta}>{t.category} · {formatDateShort(t.date)}</p>
                 </div>
-                <span className={`${styles.txAmount} ${t.type === 'income' ? styles.incomeText : styles.expenseText}`}>
-                  {t.type === 'income' ? '+' : '-'}{formatCurrency(t.amount)}
-                </span>
+                <p className={`${styles.txAmount} ${t.type === 'income' ? styles.amountIncome : styles.amountExpense}`}>
+                  {t.type === 'income' ? '+' : '-'}{formatAmount(t.amount, t.currency)}
+                </p>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {showModal && (
-        <AddTransactionModal onClose={() => setShowModal(false)} onAdd={addTransaction} />
+      <button className="fab" onClick={() => setShowAdd(true)}>
+        <Plus size={26} strokeWidth={2.5} />
+      </button>
+
+      {showAdd && (
+        <AddTransactionModal onClose={() => setShowAdd(false)} onAdd={addTransaction} settings={settings} />
       )}
     </div>
   )

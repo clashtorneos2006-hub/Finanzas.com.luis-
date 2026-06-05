@@ -1,254 +1,265 @@
 .page {
-  max-width: 1100px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
+.page::-webkit-scrollbar { display: none; }
 
 .header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.title {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.subtitle {
-  color: var(--text-muted);
-  font-size: 14px;
-  margin-top: 2px;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.periods {
-  display: flex;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.periodBtn {
-  padding: 7px 16px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-  transition: all 0.15s;
-}
-
-.periodBtn:hover {
-  color: var(--text);
-  background: var(--border);
-}
-
-.periodBtn.active {
-  background: var(--accent);
-  color: #fff;
-}
-
-.addBtn {
-  padding: 8px 20px;
-  background: var(--accent);
-  color: #fff;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-  font-size: 13px;
-  transition: background 0.15s;
-}
-
-.addBtn:hover {
-  background: var(--accent-hover);
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  position: relative;
-  overflow: hidden;
-}
-
-.balanceCard {
-  background: linear-gradient(135deg, rgba(108,99,255,0.12), var(--bg-card));
-  border-color: rgba(108,99,255,0.25);
-}
-
-.cardLabel {
-  font-size: 13px;
-  color: var(--text-muted);
-  font-weight: 500;
-  margin-bottom: 8px;
-}
-
-.cardAmount {
-  font-size: 26px;
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1;
-}
-
-.cardSub {
-  font-size: 12px;
-  color: var(--text-dim);
-  margin-top: 6px;
-}
-
-.cardIcon {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--border-light);
-  opacity: 0.5;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 16px;
-}
-
-.chartCard, .sidePanel, .recentCard {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 24px;
-}
-
-.sectionTitle {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 16px;
-}
-
-.categories {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.catRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.catInfo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.catDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  background: var(--primary-gradient);
+  padding: 52px 20px 28px;
   flex-shrink: 0;
 }
 
-.catName {
-  font-size: 13px;
-  color: var(--text-muted);
+.headerTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 12px;
 }
 
-.catAmount {
+.greeting {
+  font-size: 14px;
+  color: rgba(255,255,255,0.75);
+  font-weight: 500;
+}
+
+.userName {
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.currencySel {
+  display: flex;
+  background: rgba(255,255,255,0.15);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.currBtn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.7);
+  transition: all 0.15s;
+}
+
+.currActive {
+  background: rgba(255,255,255,0.9);
+  color: var(--primary);
+}
+
+.balanceCard {
+  background: rgba(255,255,255,0.18);
+  backdrop-filter: blur(12px);
+  border-radius: var(--radius);
+  padding: 18px 20px 20px;
+  border: 1px solid rgba(255,255,255,0.25);
+}
+
+.balanceLabel {
+  font-size: 12px;
+  color: rgba(255,255,255,0.7);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
+}
+
+.balanceAmount {
+  font-size: 36px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -1px;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+
+.negative { color: #FFB3B3; }
+.negativeSign { font-size: 14px; font-weight: 500; }
+
+.tiles {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.tile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tileDivider {
+  width: 1px;
+  height: 32px;
+  background: rgba(255,255,255,0.25);
+  margin: 0 16px;
+}
+
+.tileLabel {
+  font-size: 11px;
+  color: rgba(255,255,255,0.65);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.tileValue {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.tileIconIncome { color: #A7F3D0; }
+.tileIconExpense { color: #FCA5A5; }
+
+.body {
+  flex: 1;
+  background: var(--bg);
+  border-radius: 20px 20px 0 0;
+  margin-top: -12px;
+  padding: 16px 16px 20px;
+  min-height: 300px;
+}
+
+.ratesRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 8px 12px;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  width: 100%;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+}
+
+.ratesUpdated {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.ratesToggle {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.ratesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rateItem {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+
+.rateFrom {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+
+.rateTo {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.seeAll {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text);
+  color: var(--primary);
 }
 
 .txList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--border);
 }
 
 .txRow {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
 }
+.txRow:last-child { border-bottom: none; }
+.txRow:active { background: var(--bg); }
 
 .txIcon {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.incomeIcon {
-  background: var(--green-dim);
-  color: var(--green);
-}
+.iconIncome { background: var(--success-light); color: var(--success); }
+.iconExpense { background: var(--danger-light); color: var(--danger); }
 
-.expenseIcon {
-  background: var(--red-dim);
-  color: var(--red);
-}
-
-.txInfo {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
+.txInfo { flex: 1; min-width: 0; }
 
 .txDesc {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.txCat {
+.txMeta {
   font-size: 12px;
-  color: var(--text-dim);
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
 .txAmount {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.incomeText { color: var(--green); }
-.expenseText { color: var(--red); }
-
-.empty {
-  color: var(--text-dim);
-  font-size: 14px;
-  text-align: center;
-  padding: 20px;
-}
-
-@media (max-width: 1024px) {
-  .cards { grid-template-columns: repeat(2, 1fr); }
-  .grid { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 640px) {
-  .cards { grid-template-columns: 1fr 1fr; }
-  .cardAmount { font-size: 20px; }
-}
+.amountIncome { color: var(--success); }
+.amountExpense { color: var(--danger); }

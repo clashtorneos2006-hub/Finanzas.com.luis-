@@ -1,0 +1,1 @@
+- [Finanzas App Architecture](finanzas-arch.md) — mobile-first SPA (Treinta-style), auth/data via localStorage, admin panel hidden behind password "finanzas2026" on Profile page gear icon.

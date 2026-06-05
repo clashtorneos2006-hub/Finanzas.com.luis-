@@ -1,62 +1,63 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Transaction, Budget } from './types'
+import { Transaction, InventoryItem, AppSettings, Currency } from './types'
 
-const TRANSACTIONS_KEY = 'finanzas_transactions'
-const BUDGETS_KEY = 'finanzas_budgets'
+export const DEFAULT_SETTINGS: AppSettings = {
+  plans: {
+    basic: {
+      id: 'basic',
+      name: 'Básico',
+      price: 0,
+      currency: 'BCB',
+      benefits: [
+        'Registro de ingresos y egresos',
+        'Hasta 50 transacciones/mes',
+        'Inventario básico (10 artículos)',
+        'Tasas de cambio estándar',
+      ],
+    },
+    premium: {
+      id: 'premium',
+      name: 'Premium',
+      price: 9.99,
+      currency: 'USDT',
+      benefits: [
+        'Transacciones ilimitadas',
+        'Inventario ilimitado',
+        'Conversión de monedas en tiempo real',
+        'Exportación de datos (próximamente)',
+        'Soporte prioritario',
+        '⭐ Insignia Premium exclusiva',
+      ],
+    },
+  },
+  exchangeRates: {
+    USDT_BCB: 6.90,
+    USDT_EUR: 0.925,
+    BCB_EUR: 0.134,
+    updatedAt: new Date().toISOString(),
+  },
+}
 
-function loadFromStorage<T>(key: string, fallback: T): T {
+function load<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key)
     return raw ? (JSON.parse(raw) as T) : fallback
-  } catch {
-    return fallback
-  }
+  } catch { return fallback }
 }
 
-function saveToStorage<T>(key: string, value: T): void {
+function save<T>(key: string, value: T) {
   localStorage.setItem(key, JSON.stringify(value))
 }
 
-const SEED_TRANSACTIONS: Transaction[] = [
-  { id: '1', type: 'income', amount: 3500, category: 'Salario', description: 'Nómina junio', date: '2026-06-01' },
-  { id: '2', type: 'expense', amount: 900, category: 'Vivienda', description: 'Alquiler', date: '2026-06-01' },
-  { id: '3', type: 'expense', amount: 120, category: 'Alimentación', description: 'Supermercado', date: '2026-06-02' },
-  { id: '4', type: 'expense', amount: 45, category: 'Transporte', description: 'Gasolina', date: '2026-06-03' },
-  { id: '5', type: 'income', amount: 250, category: 'Freelance', description: 'Proyecto diseño', date: '2026-06-04' },
-  { id: '6', type: 'expense', amount: 60, category: 'Ocio', description: 'Cine y cena', date: '2026-06-04' },
-  { id: '7', type: 'expense', amount: 35, category: 'Salud', description: 'Farmacia', date: '2026-06-05' },
-  { id: '8', type: 'expense', amount: 80, category: 'Alimentación', description: 'Restaurante', date: '2026-05-28' },
-  { id: '9', type: 'income', amount: 3500, category: 'Salario', description: 'Nómina mayo', date: '2026-05-01' },
-  { id: '10', type: 'expense', amount: 900, category: 'Vivienda', description: 'Alquiler', date: '2026-05-01' },
-  { id: '11', type: 'expense', amount: 200, category: 'Ropa', description: 'Ropa nueva', date: '2026-05-10' },
-  { id: '12', type: 'expense', amount: 50, category: 'Transporte', description: 'Transporte público', date: '2026-05-15' },
-  { id: '13', type: 'income', amount: 150, category: 'Inversiones', description: 'Dividendos', date: '2026-05-20' },
-  { id: '14', type: 'expense', amount: 95, category: 'Salud', description: 'Médico', date: '2026-04-12' },
-  { id: '15', type: 'income', amount: 3500, category: 'Salario', description: 'Nómina abril', date: '2026-04-01' },
-  { id: '16', type: 'expense', amount: 900, category: 'Vivienda', description: 'Alquiler', date: '2026-04-01' },
-  { id: '17', type: 'expense', amount: 140, category: 'Alimentación', description: 'Supermercado', date: '2026-04-08' },
-]
+export function useTransactions(userId: string) {
+  const key = `finanzas_tx_${userId}`
+  const [transactions, setTransactions] = useState<Transaction[]>(() => load(key, []))
 
-const SEED_BUDGETS: Budget[] = [
-  { id: 'b1', category: 'Alimentación', limit: 400, color: '#6c63ff' },
-  { id: 'b2', category: 'Transporte', limit: 150, color: '#22c55e' },
-  { id: 'b3', category: 'Ocio', limit: 200, color: '#f59e0b' },
-  { id: 'b4', category: 'Salud', limit: 100, color: '#ef4444' },
-  { id: 'b5', category: 'Ropa', limit: 150, color: '#ec4899' },
-]
+  useEffect(() => { save(key, transactions) }, [transactions, key])
 
-export function useTransactions() {
-  const [transactions, setTransactions] = useState<Transaction[]>(() =>
-    loadFromStorage(TRANSACTIONS_KEY, SEED_TRANSACTIONS)
-  )
-
-  useEffect(() => {
-    saveToStorage(TRANSACTIONS_KEY, transactions)
-  }, [transactions])
-
-  const addTransaction = useCallback((t: Omit<Transaction, 'id'>) => {
-    setTransactions(prev => [{ ...t, id: Date.now().toString() }, ...prev])
-  }, [])
+  const addTransaction = useCallback((t: Omit<Transaction, 'id' | 'userId'>) => {
+    setTransactions(prev => [{ ...t, id: Date.now().toString(), userId }, ...prev])
+  }, [userId])
 
   const deleteTransaction = useCallback((id: string) => {
     setTransactions(prev => prev.filter(t => t.id !== id))
@@ -65,26 +66,53 @@ export function useTransactions() {
   return { transactions, addTransaction, deleteTransaction }
 }
 
-export function useBudgets() {
-  const [budgets, setBudgets] = useState<Budget[]>(() =>
-    loadFromStorage(BUDGETS_KEY, SEED_BUDGETS)
-  )
+export function useInventory(userId: string) {
+  const key = `finanzas_inv_${userId}`
+  const [items, setItems] = useState<InventoryItem[]>(() => load(key, []))
 
-  useEffect(() => {
-    saveToStorage(BUDGETS_KEY, budgets)
-  }, [budgets])
+  useEffect(() => { save(key, items) }, [items, key])
 
-  const addBudget = useCallback((b: Omit<Budget, 'id'>) => {
-    setBudgets(prev => [...prev, { ...b, id: Date.now().toString() }])
+  const addItem = useCallback((item: Omit<InventoryItem, 'id' | 'userId' | 'createdAt'>) => {
+    setItems(prev => [{ ...item, id: Date.now().toString(), userId, createdAt: new Date().toISOString() }, ...prev])
+  }, [userId])
+
+  const updateItem = useCallback((id: string, updates: Partial<InventoryItem>) => {
+    setItems(prev => prev.map(i => i.id === id ? { ...i, ...updates } : i))
   }, [])
 
-  const updateBudget = useCallback((id: string, updates: Partial<Budget>) => {
-    setBudgets(prev => prev.map(b => b.id === id ? { ...b, ...updates } : b))
+  const deleteItem = useCallback((id: string) => {
+    setItems(prev => prev.filter(i => i.id !== id))
   }, [])
 
-  const deleteBudget = useCallback((id: string) => {
-    setBudgets(prev => prev.filter(b => b.id !== id))
+  return { items, addItem, updateItem, deleteItem }
+}
+
+export function useSettings() {
+  const [settings, setSettings] = useState<AppSettings>(() => load('finanzas_settings', DEFAULT_SETTINGS))
+
+  useEffect(() => { save('finanzas_settings', settings) }, [settings])
+
+  const updateRates = useCallback((rates: Partial<AppSettings['exchangeRates']>) => {
+    setSettings(prev => ({
+      ...prev,
+      exchangeRates: { ...prev.exchangeRates, ...rates, updatedAt: new Date().toISOString() },
+    }))
   }, [])
 
-  return { budgets, addBudget, updateBudget, deleteBudget }
+  const updatePlan = useCallback((planId: 'basic' | 'premium', updates: Partial<AppSettings['plans']['basic']>) => {
+    setSettings(prev => ({
+      ...prev,
+      plans: { ...prev.plans, [planId]: { ...prev.plans[planId], ...updates } },
+    }))
+  }, [])
+
+  return { settings, updateRates, updatePlan }
+}
+
+export function convertCurrency(amount: number, from: Currency, to: Currency, rates: AppSettings['exchangeRates']): number {
+  if (from === to) return amount
+  let inUSDT = from === 'USDT' ? amount : from === 'BCB' ? amount / rates.USDT_BCB : amount / rates.USDT_EUR
+  if (to === 'USDT') return inUSDT
+  if (to === 'BCB') return inUSDT * rates.USDT_BCB
+  return inUSDT * rates.USDT_EUR
 }
